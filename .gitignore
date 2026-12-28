@@ -1,0 +1,5 @@
+/pkg/
+/Gemfile.lock
+/tmp/
+*.gem
+/.idea/

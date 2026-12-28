@@ -1,0 +1,11 @@
+# Real questions and the record that should answer each one.
+# Run: rails rag:eval
+#
+# - model: Policy
+#   question: Can I return a sale item?
+#   expect: { slug: sale-returns }     # any attributes that find the record
+#
+# - model: Policy
+#   question: Who won the 1998 World Cup?
+#   expect: none                       # should not be answered
+[]

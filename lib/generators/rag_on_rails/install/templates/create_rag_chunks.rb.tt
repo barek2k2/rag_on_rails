@@ -1,0 +1,33 @@
+class CreateRagChunks < ActiveRecord::Migration<%= migration_version %>
+  def change
+    reversible do |direction|
+      direction.up do
+        unless select_value("SELECT 1 FROM pg_available_extensions WHERE name = 'vector'")
+          raise "pgvector is not installed on this PostgreSQL server. " \
+                "Install it (https://github.com/pgvector/pgvector#installation), then run this migration again."
+        end
+      end
+    end
+    enable_extension "vector"
+
+    create_table :rag_chunks do |t|
+      t.string :record_type, null: false
+      t.string :record_id, null: false # a string, so integer and UUID keys both work
+      t.string :column_name, null: false
+      t.integer :position, null: false
+      t.text :content, null: false
+      t.text :context
+      t.string :digest, null: false
+      t.string :embedding_model, null: false
+      t.vector :embedding, limit: <%= dimensions %>, null: false
+      # The language must match retrieval.keyword_language in config/rag_on_rails.yml
+      t.virtual :searchable, type: :tsvector, stored: true,
+        as: "to_tsvector('<%= language %>'::regconfig, translate(coalesce(context, '') || ' ' || content, '-_/', '   '))"
+      t.timestamps
+
+      t.index [:record_type, :record_id, :column_name, :position], unique: true, name: "index_rag_chunks_on_record_and_position"
+      t.index [:record_type, :embedding_model]
+      t.index :searchable, using: :gin
+    end
+  end
+end

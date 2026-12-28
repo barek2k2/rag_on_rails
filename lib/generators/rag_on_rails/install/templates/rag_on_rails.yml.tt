@@ -1,0 +1,54 @@
+# Settings for rag_on_rails. ERB works here, and a top-level `production:`
+# (or any environment name) section is merged over the shared settings.
+
+embedding:                     # any OpenAI-compatible server: Ollama, llama.cpp, vLLM, LM Studio
+  base_url: http://localhost:11434/v1
+  model: nomic-embed-text
+  dimensions: <%= dimensions %>              # must match the model and the rag_chunks migration
+  query_prefix: "search_query: "        # nomic models need these two prefixes;
+  document_prefix: "search_document: "  # check your model's card, many need none
+  batch_size: 32
+  allow_external: false        # true = your text may be sent outside your network
+
+reasoning:                     # writes the final answer; can be local or external
+  base_url: http://localhost:11434/v1
+  model: llama3.1
+  # api_key: <%%= ENV["REASONING_API_KEY"] %>
+  allow_external: false        # true = questions and retrieved passages leave your network
+  temperature: 0.1
+  no_answer_text: "I don't know."
+
+chunking:
+  strategy: paragraph          # paragraph | semantic (one embedding per sentence, slower)
+  max_chars: 1200
+  min_chars: 300               # semantic only
+  breakpoint_percentile: 90    # semantic only: lower = more, smaller chunks
+
+retrieval:
+  search: hybrid               # vector | keyword | hybrid | fallback (keyword only if vector finds nothing)
+  vector_top_k: 50             # K1
+  keyword_top_k: 50            # K2
+  min_similarity: 0.0          # drop vector matches below this; raise it when using `fallback`
+  keyword_language: <%= language %>
+  adaptive:                    # needs rerank
+    enabled: true              # if the best rerank score is below min_score, widen K1 and K2 and retry
+    max_retries: 1
+    multiplier: 3
+  final_k:                     # how many passages the reasoning model gets
+    mode: score                # score = every passage above min_score, between min and max (needs rerank)
+    min: 2                     # fixed = always `fixed` passages
+    max: 10
+    fixed: 5
+
+rerank:
+  enabled: true                # false = merge the two searches by rank (RRF) instead
+  base_url: http://localhost:8081/v1
+  api: jina                    # jina (llama.cpp, vLLM) | tei (Hugging Face text-embeddings-inference)
+  model: bge-reranker-v2-m3
+  activation: sigmoid          # llama.cpp returns raw scores, so it needs sigmoid; use `none` if your server already returns 0..1
+  min_score: 0.3               # below this a passage is irrelevant; tune with rails rag:eval
+  allow_external: false
+
+indexing:
+  async: true                  # false = index inside the request
+  queue: default
