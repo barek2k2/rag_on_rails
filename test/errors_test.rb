@@ -91,5 +91,7 @@ class ErrorsTest < TestCase
 
     use_config(rerank: { base_url: SERVER.url.sub("/v1", "/nowhere") })
     assert_match "It has no rerank endpoint", error_text(RagOnRails::ResponseError) { RagOnRails.reranker.score("x", ["y"]) }
+    use_config(rerank: { base_url: SERVER.url.sub("/v1", "/toolong") })
+    assert_match "start it with --ubatch-size 4096 --batch-size 4096", error_text(RagOnRails::ResponseError) { RagOnRails.reranker.score("x", ["y"]) }
   end
 end

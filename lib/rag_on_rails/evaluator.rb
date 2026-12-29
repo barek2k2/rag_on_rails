@@ -70,8 +70,10 @@ module RagOnRails
       search = model.askable_search(question)
 
       if expect == "none"
-        status = search.kept.any? ? :false_match : :correctly_empty
-        return Outcome.new(question: question, status: status, detail: "#{search.kept.size} passages kept;")
+        # Fallback passages reach the reasoning model, which declines them; only passages that cleared min_score count.
+        cleared = search.kept.reject { |candidate| candidate.reason == "kept (fallback)" }
+        status = cleared.any? ? :false_match : :correctly_empty
+        return Outcome.new(question: question, status: status, detail: "#{cleared.size} passages above min_score;")
       end
 
       record = model.unscoped.find_by(expect)

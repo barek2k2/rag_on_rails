@@ -1,7 +1,12 @@
 # frozen_string_literal: true
 
 module RagOnRails
-  Citation = Struct.new(:number, :record, :column, :passage, keyword_init: true)
+  # `column` is the column or attachment name. For attached files, `filename`,
+  # `location` ("page 3", "slide 2", "sheet Prices" or nil) and `attachment` are set.
+  Citation = Struct.new(:number, :record, :column, :passage, :filename, :location, :attachment_id, keyword_init: true) do
+    def file? = !attachment_id.nil?
+    def attachment = file? ? ActiveStorage::Attachment.find_by(id: attachment_id) : nil
+  end
 
   class Result
     attr_reader :question, :answer, :explain
@@ -22,7 +27,10 @@ module RagOnRails
     def sources
       @sources ||= @retriever.kept.each.with_index(1).filter_map do |candidate, number|
         record = records_by_id[candidate.record_id]
-        Citation.new(number: number, record: record, column: candidate.column, passage: candidate.chunk.content) if record
+        if record
+          Citation.new(number: number, record: record, column: candidate.column, passage: candidate.chunk.content,
+                       filename: candidate.filename, location: candidate.location, attachment_id: candidate.attachment_id)
+        end
       end
     end
 

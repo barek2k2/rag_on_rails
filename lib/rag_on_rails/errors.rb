@@ -17,4 +17,10 @@ module RagOnRails
 
   # Stored vectors came from a different embedding model than the configured one.
   class StaleIndexError < Error; end
+
+  # Text could not be read from an attached file: unsupported type, missing gem, broken file.
+  class ExtractionError < Error; end
+
+  # An attached file is not in storage yet, usually because its upload has not finished.
+  class FileMissingError < Error; end
 end

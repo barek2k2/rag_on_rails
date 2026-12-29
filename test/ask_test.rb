@@ -44,12 +44,39 @@ class AskTest < TestCase
   end
 
   def test_says_it_does_not_know_without_calling_the_llm
+    use_config(rerank: { fallback: 0 })
     result = Policy.ask("What is the meaning of life?")
 
     refute result.answered?
     assert_equal "I don't know.", result.answer
     assert_empty result.records
     assert_empty SERVER.calls("/chat/completions")
+  end
+
+  # Slang and typos can score near 0 even when a passage answers them, so the
+  # model still sees the best few passages and decides.
+  def test_fallback_lets_the_model_decide_when_nothing_clears_min_score
+    SERVER.chat_reply = "NO_ANSWER"
+    search = Policy.askable_search("What is the meaning of life?")
+    assert_equal 4, search.kept.size # 3 by rerank order plus the best by search rank, without duplicates
+    assert search.kept.all? { |candidate| candidate.reason == "kept (fallback)" }
+    assert_equal search.kept, search.candidates.first(search.kept.size)
+
+    result = Policy.ask("What is the meaning of life?")
+    refute result.answered?
+    assert_equal 1, SERVER.calls("/chat/completions").size
+
+    SERVER.chat_reply = "Discounted goods cannot be sent back [1]."
+    use_config(rerank: { min_score: 0.99 })
+    assert_predicate Policy.ask("can i give back sale stuff"), :answered?
+
+    # Even when some passages clear min_score, the 2 best by search rank are added.
+    use_config(rerank: { min_score: 0.4 }, retrieval: { final_k: { min: 1, max: 1 } })
+    search = Policy.askable_search("sale refund")
+    assert_equal 1, search.kept.count { |candidate| candidate.reason == "kept" }
+    by_search = search.candidates.sort_by { |candidate| -candidate.fused_score }.first(2)
+    assert by_search.all?(&:kept)
+    assert_match "must be a whole number", assert_raises(RagOnRails::ConfigurationError) { use_config(rerank: { fallback: -1 }) }.message
   end
 
   def test_model_can_decline
@@ -93,7 +120,7 @@ class AskTest < TestCase
 
   def test_adaptive_widens_the_search_when_results_are_poor
     20.times { |i| Policy.create!(body: "Sale sale sale number #{i}") }
-    use_config(retrieval: { search: "vector", vector_top_k: 5, final_k: { min: 1 }, adaptive: { multiplier: 10 } }, rerank: { min_score: 0.9 })
+    use_config(retrieval: { search: "vector", vector_top_k: 5, final_k: { min: 1 }, adaptive: { multiplier: 10 } }, rerank: { min_score: 0.9, fallback: 0 })
     search = Policy.askable_search("sale sale sale sale refund")
 
     assert_equal [5, 50], search.attempts.map(&:vector_k)
@@ -111,7 +138,7 @@ class AskTest < TestCase
   def test_final_k_by_score_and_fixed
     12.times { |i| Policy.create!(body: "Refund rule #{i}") }
     assert_equal 10, Policy.askable_search("refund").kept.size
-    use_config(retrieval: { final_k: { mode: "fixed", fixed: 3 } })
+    use_config(retrieval: { final_k: { mode: "fixed", fixed: 3 } }, rerank: { fallback: 0 })
     assert_equal 3, Policy.askable_search("refund").kept.size
     use_config(rerank: { enabled: false })
     assert_equal 5, Policy.askable_search("refund").kept.size
@@ -150,6 +177,14 @@ class AskTest < TestCase
     assert Policy.askable_search("refund").kept.any?
   end
 
+  def test_very_long_questions_are_cut_for_search_but_not_for_the_answer
+    question = "Can I return a sale item? #{'Please explain in detail. ' * 100}"
+    assert_equal [@sale], Policy.ask(question).records
+    assert_operator SERVER.calls("/embeddings").last["input"].first.size, :<=, RagOnRails::Retriever::SEARCH_CHARS + 3
+    assert SERVER.calls("/rerank").all? { |body| body["query"].size <= RagOnRails::Retriever::SEARCH_CHARS }
+    assert_includes SERVER.calls("/chat/completions").last["messages"].last["content"], question.strip
+  end
+
   def test_explain_shows_scores_and_reasons
     text = Policy.ask("Can I return a sale item?").explain.to_s
     assert_match(/Search 1: vector top 50, keyword top 50/, text)
@@ -164,7 +199,7 @@ class AskTest < TestCase
   end
 
   def test_evaluator_reports_where_failures_happen
-    use_config(rerank: { min_score: 0.6 })
+    use_config(rerank: { min_score: 0.6, fallback: 0 })
     evaluator = RagOnRails::Evaluator.new([
       { model: "Policy", question: "Can I return a sale item?", expect: { title: "Clearance" } },
       { model: "Policy", question: "sale summer refund warranty password", expect: { title: "Clearance" } },
@@ -173,5 +208,12 @@ class AskTest < TestCase
     assert_equal %i[kept ranked_low correctly_empty], evaluator.outcomes.map(&:status)
     assert_equal 0.5, evaluator.summary[:kept_rate]
     assert_match "Kept for the LLM:       50%", evaluator.to_s
+
+    use_config(rerank: { min_score: 0.6 }) # with the fallback, the low-ranked one reaches the model too
+    statuses = RagOnRails::Evaluator.new([
+      { model: "Policy", question: "sale summer refund warranty password", expect: { title: "Clearance" } },
+      { model: "Policy", question: "Who won the World Cup?", expect: "none" }
+    ]).outcomes.map(&:status)
+    assert_equal %i[kept correctly_empty], statuses
   end
 end

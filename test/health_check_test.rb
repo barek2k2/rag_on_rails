@@ -6,7 +6,7 @@ class HealthCheckTest < TestCase
   def test_reports_each_part
     Policy.create!(body: "refund")
     checks = RagOnRails::HealthCheck.new.call
-    assert_equal %w[config database embedding rerank reasoning Policy Note], checks.map(&:name)
+    assert_equal %w[config database embedding rerank reasoning jobs files Policy Note Manual], checks.map(&:name)
     assert checks.all?(&:ok), checks.reject(&:ok).map(&:message).join
 
     use_config(rerank: { base_url: "http://127.0.0.1:1/v1" })

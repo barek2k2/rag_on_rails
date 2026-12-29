@@ -17,7 +17,7 @@ module RagOnRails
       # Returns [[chunk, score], ...], best first.
       def call(limit)
         rank = "ts_rank(rag_chunks.searchable, #{tsquery}, 1)"
-        @chunks.select(Chunk::SEARCH_COLUMNS, "#{rank} AS keyword_score")
+        @chunks.select(Chunk.search_columns, "#{rank} AS keyword_score")
                .where("rag_chunks.searchable @@ #{tsquery}")
                .order(Arel.sql("#{rank} DESC, rag_chunks.id"))
                .limit(limit)
@@ -32,7 +32,8 @@ module RagOnRails
         @tsquery ||= begin
           connection = Chunk.connection
           text = connection.quote(@question.tr(SEPARATORS, " "))
-          "replace(plainto_tsquery(#{connection.quote(@language)}::regconfig, #{text})::text, '&', '|')::tsquery"
+          # Only the operators, which have spaces around them: a word can hold an & too ('a&b=c' in a URL).
+          "replace(plainto_tsquery(#{connection.quote(@language)}::regconfig, #{text})::text, ' & ', ' | ')::tsquery"
         end
       end
     end

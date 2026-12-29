@@ -22,16 +22,20 @@ module RagOnRails
       },
       retrieval: {
         search: "hybrid", vector_top_k: 50, keyword_top_k: 50, min_similarity: 0.0,
-        keyword_language: "english",
+        keyword_language: "english", max_question_chars: 4000,
         adaptive: { enabled: true, max_retries: 1, multiplier: 3 },
         final_k: { mode: "score", fixed: 5, min: 2, max: 10 }
       },
       rerank: {
         enabled: true, base_url: "http://localhost:8081/v1", api_key: nil, allow_external: false,
-        timeout: 60, api: "jina", model: "bge-reranker-v2-m3", activation: "none", min_score: 0.3
+        timeout: 60, api: "jina", model: "bge-reranker-v2-m3", activation: "none", min_score: 0.001, fallback: 3
       },
-      indexing: { async: true, queue: "default" }
+      # mode: async | inline | false. `async: true/false` is the 0.1.0 way to say async or inline;
+      # it still works, and `mode` wins when both are set.
+      indexing: { mode: nil, async: true, queue: "default", max_file_mb: 50, max_file_chars: 1_000_000 }
     }.freeze
+
+    INDEX_MODES = { "async" => :async, "inline" => :inline, "false" => false }.freeze
 
     CHOICES = {
       %i[chunking strategy] => %w[paragraph semantic],
@@ -44,8 +48,11 @@ module RagOnRails
     POSITIVE = [
       %i[embedding dimensions], %i[embedding batch_size], %i[chunking max_chars],
       %i[retrieval vector_top_k], %i[retrieval keyword_top_k], %i[retrieval final_k fixed],
-      %i[retrieval final_k min], %i[retrieval final_k max], %i[retrieval adaptive multiplier]
+      %i[retrieval final_k min], %i[retrieval final_k max], %i[retrieval adaptive multiplier],
+      %i[indexing max_file_mb], %i[indexing max_file_chars], %i[retrieval max_question_chars]
     ].freeze
+    # Zero is allowed here: it turns the setting off.
+    NON_NEGATIVE = [%i[rerank fallback]].freeze
 
     LOCAL_NETWORKS = %w[127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ::1/128 fc00::/7].map { |net| IPAddr.new(net) }.freeze
 
@@ -60,6 +67,11 @@ module RagOnRails
 
         env_data = env ? data[env.to_s] : nil
         shared = data.except("development", "test", "production", "staging", env.to_s)
+        # `test: { indexing: { async: false } }` must beat a shared `indexing.mode`.
+        env_indexing = env_data.is_a?(Hash) ? env_data["indexing"] : nil
+        if env_indexing.is_a?(Hash) && env_indexing.key?("async") && !env_indexing.key?("mode") && shared["indexing"].is_a?(Hash)
+          shared = shared.merge("indexing" => shared["indexing"].except("mode"))
+        end
         new(shared.deep_merge(env_data || {}))
       end
 
@@ -72,7 +84,9 @@ module RagOnRails
           address = IPAddr.new(host)
           LOCAL_NETWORKS.any? { |network| network.include?(address) }
         rescue IPAddr::InvalidAddressError
-          !host.include?(".") # bare names such as a Docker Compose service
+          # Bare names such as a Docker Compose service. All-digit or hex names are
+          # not: resolvers read 134744072 or 0x08080808 as an IP address (8.8.8.8).
+          !host.include?(".") && !host.match?(/\A(\d+|0x\h+)\z/i)
         end
       rescue URI::InvalidURIError
         false
@@ -102,7 +116,23 @@ module RagOnRails
     end
 
     def [](section) = to_h.fetch(section)
-    def merge(overrides) = self.class.new(to_h.deep_merge(overrides.deep_symbolize_keys))
+
+    def merge(overrides)
+      overrides = overrides.deep_symbolize_keys
+      base = to_h
+      # A later `async:` override replaces an earlier `mode:`, so the newest setting wins.
+      indexing = overrides[:indexing]
+      base = base.deep_merge(indexing: { mode: nil }) if indexing.is_a?(Hash) && indexing.key?(:async) && !indexing.key?(:mode)
+      self.class.new(base.deep_merge(overrides))
+    end
+
+    # When models without `askable ..., index:` are indexed: :async, :inline or false.
+    def index_mode
+      mode = to_h[:indexing][:mode]
+      return INDEX_MODES.fetch(mode.to_s) unless mode.nil?
+
+      to_h[:indexing][:async] ? :async : :inline
+    end
 
     private
 
@@ -126,8 +156,17 @@ module RagOnRails
         value = to_h.dig(*path)
         raise ConfigurationError, "`#{path.join('.')}` must be a number above 0" unless value.is_a?(Numeric) && value.positive?
       end
+      NON_NEGATIVE.each do |path|
+        value = to_h.dig(*path)
+        raise ConfigurationError, "`#{path.join('.')}` must be a whole number, 0 or more" unless value.is_a?(Integer) && value >= 0
+      end
       final_k = to_h[:retrieval][:final_k]
       raise ConfigurationError, "`retrieval.final_k.min` cannot be greater than `max`" if final_k[:min] > final_k[:max]
+
+      mode = to_h[:indexing][:mode]
+      unless mode.nil? || INDEX_MODES.key?(mode.to_s)
+        raise ConfigurationError, "`indexing.mode` is #{mode.inspect}, expected one of: async, inline, false"
+      end
 
       %i[embedding reasoning].each { |section| validate_url!(section) }
       validate_url!(:rerank) if to_h[:rerank][:enabled]

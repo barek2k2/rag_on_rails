@@ -12,7 +12,7 @@ module RagOnRails
 
       # Returns [[chunk, cosine similarity], ...], best first.
       def call(limit)
-        @chunks.select(Chunk::SEARCH_COLUMNS)
+        @chunks.select(Chunk.search_columns)
                .nearest_neighbors(:embedding, @query_vector, distance: "cosine")
                .limit(limit)
                .map { |chunk| [chunk, 1 - chunk.neighbor_distance.to_f] }

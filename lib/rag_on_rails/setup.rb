@@ -67,10 +67,34 @@ module RagOnRails
 
     def verify_columns!(model)
       missing = model.askable_columns.reject { |name| model.column_names.include?(name.to_s) || model.method_defined?(name) }
-      return if missing.empty?
+      if missing.any?
+        raise ConfigurationError, "`askable` in #{model.name} names #{missing.map { |name| "`#{name}`" }.join(', ')}, " \
+                                  "but #{model.name} has no such column or method."
+      end
+      verify_files!(model) if model.askable_files.any?
+    end
 
-      raise ConfigurationError, "`askable` in #{model.name} names #{missing.map { |name| "`#{name}`" }.join(', ')}, " \
-                                "but #{model.name} has no such column or method."
+    def verify_files!(model)
+      unless model.respond_to?(:reflect_on_attachment) && defined?(ActiveStorage::Attachment)
+        raise ConfigurationError, "`askable files:` in #{model.name} needs Active Storage. Run: rails active_storage:install && rails db:migrate"
+      end
+      missing = model.askable_files.reject { |name| model.reflect_on_attachment(name) }
+      if missing.any?
+        raise ConfigurationError, "`askable files:` in #{model.name} names #{missing.map { |name| "`#{name}`" }.join(', ')}, but #{model.name} " \
+                                  "has no such attachment. Add `has_many_attached :#{missing.first}` (or has_one_attached) to the model."
+      end
+      verify_file_columns!
+    end
+
+    # Tables created by rag_on_rails 0.1.0 have no columns for attached files.
+    def verify_file_columns!
+      return if Chunk.file_columns?
+
+      Chunk.reset_column_information
+      return if Chunk.file_columns?
+
+      raise SetupError, "Searching attached files needs the columns #{Chunk::FILE_COLUMNS.join(', ')} in `#{TABLE}`, which tables created " \
+                        "by rag_on_rails 0.1.0 do not have. Install the table again: see \"Attached files\" in the README."
     end
 
     def migration_file?

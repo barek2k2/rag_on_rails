@@ -4,6 +4,12 @@ module RagOnRails
   # search -> merge -> rerank -> good enough? (else widen and retry) -> final K
   class Retriever
     Attempt = Struct.new(:vector_k, :keyword_k, :candidates, :best_score, keyword_init: true)
+    # Searching and reranking use at most this much of the question. Rerank
+    # servers have a token limit per question and passage; the reasoning model
+    # still gets the whole question.
+    SEARCH_CHARS = 1000
+    # With rerank.fallback, passages search ranked best are added to the reranker's best.
+    FALLBACK_BY_SEARCH = 2
 
     attr_reader :question, :model, :candidates, :attempts, :notes
 
@@ -11,12 +17,19 @@ module RagOnRails
       @model = model
       @scope = scope
       @question = question.to_s.strip
+      @search_text = @question.squish.truncate(SEARCH_CHARS, omission: "", separator: " ")
       @columns = resolve_columns(columns)
       @config = config
       @attempts = []
       @notes = []
       @candidates = []
       raise ArgumentError, "Ask a question, it was blank" if @question.empty?
+
+      # The whole question goes to the reasoning model, so a huge one costs time and tokens.
+      limit = config[:retrieval][:max_question_chars]
+      if @question.length > limit
+        raise ArgumentError, "The question is #{@question.length} characters, above `retrieval.max_question_chars` (#{limit})."
+      end
     end
 
     def call
@@ -79,7 +92,7 @@ module RagOnRails
     def rerank(unscored)
       return if unscored.empty?
 
-      scores = RagOnRails.reranker.score(@question, unscored.map(&:text))
+      scores = RagOnRails.reranker.score(@search_text, unscored.map(&:text))
       unscored.zip(scores) { |candidate, score| candidate.rerank_score = score }
     end
 
@@ -102,15 +115,35 @@ module RagOnRails
           else "outside final K"
           end
       end
+      fallback(count)
+    end
+
+    # Rerank scores are unreliable as a yes/no signal: slang, typos and single
+    # words often score near 0 even when a passage answers them, and the
+    # reranker sometimes ranks a passage that search put first far down
+    # ("alcohol"). So the reasoning model also sees the 2 passages search ranked
+    # best, and when nothing clears min_score, the best few by rerank order. It
+    # says "I don't know" when they do not answer the question.
+    def fallback(count)
+      size = @config[:rerank][:fallback]
+      return unless rerank? && size.positive? && @candidates.any?
+
+      by_search = @candidates.sort_by { |candidate| [-candidate.fused_score, candidate.chunk.id] }.first(FALLBACK_BY_SEARCH)
+      extra = count.zero? ? @candidates.first(size) | by_search : by_search
+      extra.reject(&:kept).each do |candidate|
+        candidate.kept = true
+        candidate.reason = "kept (fallback)"
+      end
+      @candidates = @candidates.partition(&:kept).flatten
     end
 
     def vector_searcher
-      @vector_searcher ||= Searchers::Vector.new(chunks, RagOnRails.embedder.embed_query(@question),
+      @vector_searcher ||= Searchers::Vector.new(chunks, RagOnRails.embedder.embed_query(@search_text),
                                                  min_similarity: retrieval[:min_similarity])
     end
 
     def keyword_searcher
-      @keyword_searcher ||= Searchers::Keyword.new(chunks, @question, language: retrieval[:keyword_language])
+      @keyword_searcher ||= Searchers::Keyword.new(chunks, @search_text, language: retrieval[:keyword_language])
     end
 
     def indexed = Chunk.where(record_type: @model.base_class.name, column_name: @columns)
@@ -152,7 +185,7 @@ module RagOnRails
     end
 
     def resolve_columns(columns)
-      allowed = @model.askable_columns
+      allowed = @model.askable_columns + @model.askable_files
       return allowed.map(&:to_s) if columns.nil?
 
       wanted = Array(columns).map(&:to_sym)

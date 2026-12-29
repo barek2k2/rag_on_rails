@@ -13,6 +13,10 @@ module RagOnRails
     def text = chunk.text
     def record_id = chunk.record_id
     def column = chunk.column_name.to_sym
+    def attachment_id = file_attribute(:attachment_id)
+    def filename = file_attribute(:filename)
+    def location = file_attribute(:location)
+    def file_attribute(name) = chunk.has_attribute?(name) ? chunk[name] : nil
     def order_score = rerank_score || fused_score
   end
 end

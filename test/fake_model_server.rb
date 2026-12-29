@@ -28,6 +28,8 @@ class FakeModelServer
     @server.mount_proc("/slow/embeddings") { |_, _| sleep 1 }
     { "/loading" => [503, "Loading model"], "/nomodel" => [404, 'model "nomic" not found, try pulling it first'],
       "/nowhere" => [404, "page not found"], "/denied" => [401, "bad key"],
+      # llama-server with the default batch size, given a long question and passage
+      "/toolong" => [500, '{"error":{"code":500,"message":"input (577 tokens) is too large to process. increase the physical batch size (current batch size: 512)"}}'],
       # llama-server started without --reranking
       "/norerank" => [501, '{"error":{"code":501,"message":"This server does not support reranking. Start it with `--reranking`","type":"not_supported_error"}}'] }.each do |path, (status, text)|
       @server.mount_proc(path) { |_, response| response.status = status; response.body = text }

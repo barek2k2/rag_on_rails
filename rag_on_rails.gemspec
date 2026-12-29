@@ -7,8 +7,8 @@ Gem::Specification.new do |spec|
   spec.version = RagOnRails::VERSION
   spec.authors = ["MD Abdul Barek, PhD"]
   spec.email = ["barek2k2@gmail.com"] # optional, shown publicly on RubyGems
-  spec.summary = "Ask questions about Active Record text columns and get answers with citations"
-  spec.description = "Local-first RAG for Rails: hybrid search in Postgres, reranking, adaptive retrieval and cited answers, using your own model servers."
+  spec.summary = "Ask questions about Active Record text columns and attached files, and get answers with citations"
+  spec.description = "Local-first RAG for Rails: hybrid search in Postgres over text columns and Active Storage files (PDF, Word, PowerPoint, Excel and more), reranking, adaptive retrieval and cited answers, using your own model servers."
   spec.homepage = "https://github.com/barek2k2/rag_on_rails"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.2"

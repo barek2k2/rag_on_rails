@@ -30,6 +30,7 @@ retrieval:
   keyword_top_k: 50            # K2
   min_similarity: 0.0          # drop vector matches below this; raise it when using `fallback`
   keyword_language: <%= language %>
+  max_question_chars: 4000     # longer questions raise ArgumentError; limit what users can send
   adaptive:                    # needs rerank
     enabled: true              # if the best rerank score is below min_score, widen K1 and K2 and retry
     max_retries: 1
@@ -46,9 +47,13 @@ rerank:
   api: jina                    # jina (llama.cpp, vLLM) | tei (Hugging Face text-embeddings-inference)
   model: bge-reranker-v2-m3
   activation: sigmoid          # llama.cpp returns raw scores, so it needs sigmoid; use `none` if your server already returns 0..1
-  min_score: 0.3               # below this a passage is irrelevant; tune with rails rag:eval
+  min_score: 0.001             # below this a passage is certainly irrelevant; the reasoning model judges the rest
+  fallback: 3                  # if nothing clears min_score, still give the model this many (plus the 2 best by search); 0 = answer "I don't know" at once
   allow_external: false
 
 indexing:
-  async: true                  # false = index inside the request
-  queue: default
+  mode: async                  # async = background job | inline = inside the save | false = only rails rag:index
+                               # for models without `askable ..., index:`; tests often use inline
+  queue: default               # for models without `askable ..., queue:`
+  max_file_mb: 50              # larger attached files are skipped and logged
+  max_file_chars: 1000000      # only this much text of one file is indexed (about 500 pages)
