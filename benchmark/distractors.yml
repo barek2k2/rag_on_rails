@@ -1,0 +1,20 @@
+# Unrelated records indexed next to the three documents. Several look relevant to questions the
+# documents do not answer (refunds, warranty, shipping), so a careless answer can be taken from them.
+- title: Store return policy
+  body: >-
+    Items can be returned within 30 days of delivery with the original receipt. Sale and clearance items are
+    final sale and cannot be returned or exchanged. Approved refunds go back to the original payment method
+    within 5 to 10 business days. Gift cards, personalised orders and opened personal care items cannot be
+    returned. The customer pays return shipping unless the item arrived damaged.
+- title: Shipping policy
+  body: >-
+    Standard shipping takes 3 to 5 business days. Orders over $50 ship free within the US. Express shipping is
+    available for $15.
+- title: Warranty policy
+  body: >-
+    Electronics carry a one-year limited warranty covering manufacturing defects. Accidental damage and water
+    damage are not covered.
+- title: Privacy policy
+  body: >-
+    We never sell customer data. Payment details are processed by our payment provider and are not stored on
+    our servers.

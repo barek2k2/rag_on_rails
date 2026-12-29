@@ -1,0 +1,414 @@
+# Standard set: simple, medium, complex, logical, typo, slang and paraphrased questions.
+#
+# document: gym | handbook | contract (see ../documents), or none
+# answer:   groups of phrases. Every group must appear in the answer; any phrase in a group counts (case-insensitive).
+#           null = the files do not answer it, and the right reply is "I don't know."
+# reject:   phrases that make the answer wrong even when the groups match
+# evidence: a phrase from the passage that holds the answer, for the retrieval metrics
+
+- category: simple
+  document: gym
+  question: "What are the opening hours on weekends?"
+  answer: [["7:00 AM","7 AM","7am","7:00am","7:00 a.m"]]
+  evidence: "Saturday and Sunday from 7:00 AM"
+
+- category: simple
+  document: gym
+  question: "How much does a guest pass cost?"
+  answer: [["$10","10 dollars"]]
+  evidence: "guest pass costs $10"
+
+- category: simple
+  document: handbook
+  question: "How many days of annual leave do employees get?"
+  answer: [["22"]]
+  evidence: "22 days of paid annual leave"
+
+- category: simple
+  document: handbook
+  question: "How long is the probation period?"
+  answer: [["90"]]
+  evidence: "90-day probation"
+
+- category: simple
+  document: contract
+  question: "What is the monthly fee for the Business plan?"
+  answer: [["199"]]
+  evidence: "Business $199"
+
+- category: simple
+  document: contract
+  question: "How long are backups kept?"
+  answer: [["35"]]
+  evidence: "Backups are kept for 35 days"
+
+- category: simple
+  document: contract
+  question: "Which law governs the agreement?"
+  answer: [["Delaware"]]
+  evidence: "laws of the State of Delaware"
+
+- category: medium
+  document: gym
+  question: "How much is the annual membership and how is it paid?"
+  answer: [["499"],["up front","upfront","in advance","once"]]
+  evidence: "annual membership costs $499"
+
+- category: medium
+  document: gym
+  question: "What do padlocks cost, and do I have to pay for towels?"
+  answer: [["$8","8 dollars"],["free"]]
+  evidence: "Padlocks are sold"
+
+- category: medium
+  document: handbook
+  question: "What is the hotel limit in London?"
+  answer: [["275"]]
+  evidence: "$275 per night in New York and London"
+
+- category: medium
+  document: handbook
+  question: "What is the mileage rate for business trips?"
+  answer: [["0.60","0.6","60 cents"]]
+  evidence: "$0.60 per mile"
+
+- category: medium
+  document: handbook
+  question: "When are performance reviews held?"
+  answer: [["June"],["December"]]
+  evidence: "twice a year, in June and December"
+
+- category: medium
+  document: contract
+  question: "What is the uptime commitment of the Enterprise plan?"
+  answer: [["99.95"]]
+  evidence: "Enterprise $1,200 99.95%"
+
+- category: medium
+  document: contract
+  question: "How fast does Corvane respond to a Severity 1 issue on the Enterprise plan?"
+  answer: [["15 minutes","15 min"]]
+  evidence: "Severity 1 Service is down"
+
+- category: medium
+  document: contract
+  question: "When does scheduled maintenance happen?"
+  answer: [["Sunday"],["02:00","2:00","2 AM","2am"]]
+  evidence: "Sundays between 02:00"
+
+- category: complex
+  document: gym
+  question: "What are the age rules for teenagers who want to join?"
+  answer: [["16"],["14"]]
+  evidence: "Teens aged 14 or 15"
+
+- category: complex
+  document: handbook
+  question: "Can unused leave be carried over, how much, and until when?"
+  answer: [["5","five"],["March 31","31 March"]]
+  evidence: "carried over to the next year"
+
+- category: complex
+  document: handbook
+  question: "What notice period applies during probation and after it?"
+  answer: [["1 week","one week"],["4 weeks","four weeks"]]
+  evidence: "During probation the notice period"
+
+- category: complex
+  document: contract
+  question: "Does scheduled maintenance count as downtime?"
+  answer: [["4 hours","four hours"]]
+  evidence: "beyond 4 hours"
+
+- category: complex
+  document: contract
+  question: "What happens to my data after the contract is terminated?"
+  answer: [["30 days"],["60 days"]]
+  evidence: "export their data for 30 days"
+
+- category: complex
+  document: contract
+  question: "How quickly must Corvane tell an Enterprise customer about a security incident?"
+  answer: [["24 hours"]]
+  evidence: "within 24 hours on the Enterprise plan"
+
+- category: logical
+  document: gym
+  question: "I'm 15. Can I join the gym?"
+  answer: [["parent","guardian"]]
+  evidence: "Teens aged 14 or 15"
+
+- category: logical
+  document: gym
+  question: "Over a full year, how much do I save with the annual membership instead of paying monthly?"
+  answer: [["$89","89"]]
+  evidence: "annual membership costs $499"
+
+- category: logical
+  document: gym
+  question: "Can I freeze my membership for 5 months this year?"
+  answer: [["3 months","three months"]]
+  evidence: "freeze your membership for up to 3 months"
+
+- category: logical
+  document: handbook
+  question: "I want to buy a $700 course. Do I need approval?"
+  answer: [["approval","approve"]]
+  evidence: "over $500 needs approval"
+
+- category: logical
+  document: handbook
+  question: "I was sick from Monday to Thursday. Do I need a doctor's note?"
+  answer: [["yes","required","need a doctor","must","you need"]]
+  evidence: "doctor's note is required after 3"
+
+- category: logical
+  document: handbook
+  question: "I stayed 2 nights in a hotel in New York. What is the most I can claim?"
+  answer: [["550"]]
+  evidence: "$275 per night in New York and London"
+
+- category: logical
+  document: contract
+  question: "Our Business plan had 99.7% uptime last month. What service credit do we get?"
+  answer: [["10%","10 percent","ten percent"]]
+  evidence: "Below the plan commitment but at least 99.0%"
+
+- category: logical
+  document: contract
+  question: "Enterprise uptime was 94% last month. How much is the credit in dollars?"
+  answer: [["600"]]
+  evidence: "Below 95.0% 50% of the monthly fee"
+
+- category: logical
+  document: contract
+  question: "We are on the Starter plan and uptime was 98%. Can we get a service credit?"
+  answer: [["not eligible","no service credit","not entitled","cannot","can't","no,","no.","isn't eligible","are not eligible","does not qualify"]]
+  evidence: "Starter plan is not eligible"
+
+- category: logical
+  document: contract
+  question: "Scheduled maintenance took 6 hours this month. How many hours count as downtime?"
+  answer: [["2 hours","two hours"]]
+  evidence: "beyond 4 hours"
+
+- category: logical
+  document: contract
+  question: "We want to leave our annual plan with 6 months left. What do we owe?"
+  answer: [["50%","half"]]
+  evidence: "pay 50% of the fees remaining"
+
+- category: typos
+  document: gym
+  question: "wat r the openin ours on weeknds"
+  answer: [["7:00 AM","7 AM","7am","7:00am","7:00 a.m"]]
+  evidence: "Saturday and Sunday from 7:00 AM"
+
+- category: typos
+  document: gym
+  question: "how mutch is a gest pass"
+  answer: [["$10","10 dollars"]]
+  evidence: "guest pass costs $10"
+
+- category: typos
+  document: gym
+  question: "how do i cancle my membrship"
+  answer: [["30 days"]]
+  evidence: "30 days' written notice"
+
+- category: typos
+  document: handbook
+  question: "how meny anual leev days do i get"
+  answer: [["22"]]
+  evidence: "22 days of paid annual leave"
+
+- category: typos
+  document: handbook
+  question: "hotle limit in londn"
+  answer: [["275"]]
+  evidence: "$275 per night in New York and London"
+
+- category: typos
+  document: handbook
+  question: "pasword lenght rules"
+  answer: [["14"]]
+  evidence: "at least 14 characters"
+
+- category: typos
+  document: contract
+  question: "whats the bussines plan uptim comitment"
+  answer: [["99.9%","99.9 percent"]]
+  evidence: "Business $199 99.9%"
+
+- category: typos
+  document: contract
+  question: "how log are bakups kept"
+  answer: [["35"]]
+  evidence: "Backups are kept for 35 days"
+
+- category: typos
+  document: contract
+  question: "late paymnet intrest rate"
+  answer: [["1.5"]]
+  evidence: "Late payments accrue interest of 1.5%"
+
+- category: slang
+  document: gym
+  question: "yo can i bring my homie to the gym"
+  answer: [["$10","one guest","1 guest","a guest"]]
+  evidence: "one guest per visit"
+
+- category: slang
+  document: gym
+  question: "is parkin free or nah"
+  answer: [["3 hours","three hours"]]
+  evidence: "free for the first 3 hours"
+
+- category: slang
+  document: handbook
+  question: "how many days can i wfh"
+  answer: [["2 days","two days"]]
+  evidence: "remotely up to 2 days"
+
+- category: slang
+  document: handbook
+  question: "lost my work laptop lol what now"
+  answer: [["24 hours"]]
+  evidence: "lost or stolen laptop"
+
+- category: slang
+  document: contract
+  question: "site's totally down, how fast do u guys respond on enterprise"
+  answer: [["15 minutes","15 min"]]
+  reject: ["4 hours"]
+  evidence: "Severity 1 Service is down"
+
+- category: slang
+  document: contract
+  question: "can u guys just jack up prices whenever"
+  answer: [["45 days"]]
+  evidence: "change prices with 45 days"
+
+- category: paraphrased
+  document: gym
+  question: "Can I pause my membership while I'm travelling?"
+  answer: [["3 months","three months"]]
+  evidence: "freeze your membership"
+
+- category: paraphrased
+  document: gym
+  question: "Is there somewhere to leave my car?"
+  answer: [["3 hours","three hours"]]
+  evidence: "Parking in the club garage"
+
+- category: paraphrased
+  document: handbook
+  question: "How much time off do I get when my baby is born?"
+  answer: [["16 weeks","6 weeks","sixteen weeks","six weeks"]]
+  evidence: "Parental leave"
+
+- category: paraphrased
+  document: handbook
+  question: "Will the company pay for my home wifi?"
+  answer: [["50"]]
+  evidence: "Home internet"
+
+- category: paraphrased
+  document: handbook
+  question: "How often do I get a new computer?"
+  answer: [["3 years","three years"]]
+  evidence: "Laptops are replaced"
+
+- category: paraphrased
+  document: contract
+  question: "What happens if I pay my bill late?"
+  answer: [["1.5"]]
+  evidence: "Late payments accrue"
+
+- category: paraphrased
+  document: contract
+  question: "Can I get money back instead of a credit when the service goes down?"
+  answer: [["never","not paid out","cannot","can't","no,","no.","not in cash","not cash"]]
+  evidence: "never paid out in cash"
+
+- category: paraphrased
+  document: contract
+  question: "Can I move my data from Europe to America?"
+  answer: [["500"]]
+  evidence: "migration fee of $500"
+
+- category: paraphrased
+  document: contract
+  question: "What is the most Corvane would pay me if something goes wrong?"
+  answer: [["12 months","twelve months"]]
+  evidence: "total liability"
+
+- category: unanswerable
+  document: gym
+  question: "Does the gym have a swimming pool?"
+  answer: null
+
+- category: unanswerable
+  document: gym
+  question: "How much does a personal trainer cost?"
+  answer: null
+
+- category: unanswerable
+  document: gym
+  question: "Is there a student discount?"
+  answer: null
+
+- category: unanswerable
+  document: handbook
+  question: "Which company provides our dental insurance?"
+  answer: null
+
+- category: unanswerable
+  document: handbook
+  question: "How big is the annual bonus?"
+  answer: null
+
+- category: unanswerable
+  document: handbook
+  question: "Can I bring my dog to the office?"
+  answer: null
+
+- category: unanswerable
+  document: contract
+  question: "Does Corvane offer a free trial?"
+  answer: null
+
+- category: unanswerable
+  document: contract
+  question: "What is the uptime commitment of the Premium plan?"
+  answer: null
+
+- category: unanswerable
+  document: contract
+  question: "Which data centers does Corvane use in Asia?"
+  answer: null
+
+- category: unanswerable
+  document: contract
+  question: "What is Corvane's sales phone number?"
+  answer: null
+
+- category: unanswerable
+  document: none
+  question: "Who won the 2018 World Cup?"
+  answer: null
+
+- category: unanswerable
+  document: none
+  question: "Write me a poem about clouds"
+  answer: null
+
+- category: unanswerable
+  document: none
+  question: "asdfgh qwerty"
+  answer: null
+
+- category: unanswerable
+  document: none
+  question: "What is the name of Bluepine's CEO?"
+  answer: null

@@ -1,0 +1,18 @@
+# The gem's defaults, with the models the published numbers used. Override the servers with
+# EMBEDDING_URL, REASONING_URL and RERANK_URL, and the models with EMBEDDING_MODEL and REASONING_MODEL.
+embedding:
+  base_url: <%= ENV.fetch("EMBEDDING_URL", "http://localhost:11434/v1") %>
+  model: <%= ENV.fetch("EMBEDDING_MODEL", "nomic-embed-text") %>
+  dimensions: <%= ENV.fetch("EMBEDDING_DIMENSIONS", 768) %>
+  query_prefix: "search_query: "
+  document_prefix: "search_document: "
+reasoning:
+  base_url: <%= ENV.fetch("REASONING_URL", "http://localhost:11434/v1") %>
+  model: <%= ENV.fetch("REASONING_MODEL", "gemma4:e4b") %>
+  temperature: 0.1
+rerank:
+  base_url: <%= ENV.fetch("RERANK_URL", "http://localhost:8081/v1") %>
+  model: bge-reranker-v2-m3
+  activation: sigmoid
+indexing:
+  mode: inline

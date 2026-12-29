@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-29",
+  "gem": "0.1.1",
+  "ruby": "3.3.6",
+  "rails": "8.1.4.1",
+  "embedding": "nomic-embed-text",
+  "rerank": "bge-reranker-v2-m3",
+  "reasoning": "gemma4:e4b",
+  "machine": "arm64-darwin25",
+  "sets": [
+    "standard",
+    "hard"
+  ]
+}
